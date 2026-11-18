@@ -1,0 +1,6 @@
+{
+  "name": "Al-Bayan: Kaggle-Style Arabic Course (Al-Hiwayah)",
+  "description": "Interactive RTL Arabic learning platform for Week 7 (Al-Hiwayah / Hobbies) featuring semantic Verb/Masdar color coding, an interactive Logic Gate toggle, Kaggle-style practice notebooks, a multi-turn Gemini Arabic Tutor, and visual hobby vocabulary analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

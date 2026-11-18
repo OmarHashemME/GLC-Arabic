@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidCefr(level) {
+      return level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    }
+
+    function isValidUiLang(lang) {
+      return lang in ['id', 'ar'];
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'uiLang',
+          'generalLevel',
+          'skillLevels',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'uiLang',
+          'generalLevel',
+          'skillLevels',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidString(data.displayName, 1, 80)
+        && isValidString(data.email, 3, 254)
+        && (!('photoURL' in data) || isValidString(data.photoURL, 0, 512))
+        && isValidUiLang(data.uiLang)
+        && isValidCefr(data.generalLevel)
+        && data.skillLevels is map
+        && data.skillLevels.size() <= 6
+        && data.skillLevels.keys().hasOnly(['reading', 'listening', 'speaking', 'writing', 'vocabulary', 'grammar'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourseProgress(data, userId, courseId) {
+      return data.keys().hasAll([
+          'userId',
+          'courseId',
+          'completedLessonIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'courseId',
+          'completedLessonIds',
+          'examScore',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidId(data.courseId)
+        && data.courseId == courseId
+        && data.completedLessonIds is list
+        && data.completedLessonIds.size() <= 50
+        && (data.completedLessonIds.size() == 0 || isValidId(data.completedLessonIds[0]))
+        && (!('examScore' in data) || (data.examScore is number && data.examScore >= 0 && data.examScore <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWordBankEntry(data, userId, wordId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'arabicWithTashkeel',
+          'root',
+          'pattern',
+          'level',
+          'indonesianMeaning',
+          'indonesianNote',
+          'arabicDefinition',
+          'exampleAr',
+          'exampleId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'arabicWithTashkeel',
+          'root',
+          'pattern',
+          'level',
+          'indonesianMeaning',
+          'indonesianNote',
+          'arabicDefinition',
+          'exampleAr',
+          'exampleId',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == wordId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidString(data.arabicWithTashkeel, 1, 120)
+        && isValidString(data.root, 1, 40)
+        && isValidString(data.pattern, 1, 40)
+        && isValidCefr(data.level)
+        && isValidString(data.indonesianMeaning, 1, 160)
+        && isValidString(data.indonesianNote, 1, 500)
+        && isValidString(data.arabicDefinition, 1, 300)
+        && isValidString(data.exampleAr, 1, 300)
+        && isValidString(data.exampleId, 1, 300)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityPost(data, postId) {
+      return data.keys().hasAll([
+          'id',
+          'authorId',
+          'authorName',
+          'authorLevel',
+          'category',
+          'title',
+          'body',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'authorId',
+          'authorName',
+          'authorLevel',
+          'category',
+          'title',
+          'arabicSnippet',
+          'body',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == postId
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && isValidString(data.authorName, 1, 80)
+        && isValidCefr(data.authorLevel)
+        && data.category in ['Grammar Q&A', 'Vocabulary & Roots', 'Study Tips']
+        && isValidString(data.title, 1, 160)
+        && (!('arabicSnippet' in data) || isValidString(data.arabicSnippet, 0, 300))
+        && isValidString(data.body, 1, 2000)
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityReply(data, postId, replyId) {
+      return data.keys().hasAll([
+          'id',
+          'postId',
+          'authorId',
+          'authorName',
+          'authorLevel',
+          'body',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'postId',
+          'authorId',
+          'authorName',
+          'authorLevel',
+          'body',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == replyId
+        && isValidId(data.postId)
+        && data.postId == postId
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && isValidString(data.authorName, 1, 80)
+        && isValidCefr(data.authorLevel)
+        && isValidString(data.body, 1, 1000)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private User Profile & Settings (strictly owner-only, no list)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'uiLang',
+          'generalLevel',
+          'skillLevels',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Subcollection: Course Progress & Exam Grades (Master Gate checks parent /users/{userId})
+      match /courseProgress/{courseId} {
+        allow get: if isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && isValidCourseProgress(incoming(), userId, courseId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == userId;
+        allow update: if isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && isValidCourseProgress(incoming(), userId, courseId)
+          && incoming().userId == existing().userId
+          && incoming().courseId == existing().courseId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedLessonIds',
+            'examScore',
+            'updatedAt'
+          ])
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == userId;
+        allow delete: if isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId);
+      }
+
+      // Subcollection: Saved Word Bank (Master Gate checks parent /users/{userId})
+      match /wordBank/{wordId} {
+        allow get: if isValidId(userId)
+          && isValidId(wordId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(wordId)
+          && isOwner(userId)
+          && isValidWordBankEntry(incoming(), userId, wordId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == userId;
+        allow update: if false;
+        allow delete: if isValidId(userId)
+          && isValidId(wordId)
+          && isOwner(userId);
+      }
+    }
+
+    // Community Q&A Posts
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId)
+        && isSignedIn()
+        && existing().visibility == 'public';
+      allow list: if isSignedIn()
+        && resource.data.visibility == 'public';
+      allow create: if isValidId(postId)
+        && isVerifiedUser()
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId)
+        && isVerifiedUser()
+        && existing().authorId == request.auth.uid
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'authorName',
+          'authorLevel',
+          'category',
+          'title',
+          'arabicSnippet',
+          'body',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(postId)
+        && isVerifiedUser()
+        && existing().authorId == request.auth.uid;
+
+      // Replies under a Community Post (Master Gate checks parent post exists & is public)
+      match /replies/{replyId} {
+        allow get: if isValidId(postId)
+          && isValidId(replyId)
+          && isSignedIn()
+          && get(/databases/$(database)/documents/communityPosts/$(postId)).data.visibility == 'public';
+        allow list: if isValidId(postId)
+          && isSignedIn()
+          && resource.data.postId == postId;
+        allow create: if isValidId(postId)
+          && isValidId(replyId)
+          && isVerifiedUser()
+          && isValidCommunityReply(incoming(), postId, replyId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/communityPosts/$(postId)).data.visibility == 'public';
+        allow update: if false;
+        allow delete: if isValidId(postId)
+          && isValidId(replyId)
+          && isVerifiedUser()
+          && existing().authorId == request.auth.uid;
+      }
+    }
+  }
+}

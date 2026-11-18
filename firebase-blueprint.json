@@ -1,0 +1,373 @@
+{
+  "entities": {
+    "User": {
+      "title": "LearnerProfile",
+      "description": "Private learner profile, CEFR proficiency levels, and UI preferences for an authenticated Google user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the learner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address (private PII).",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional Google profile photo URL.",
+          "minLength": 0,
+          "maxLength": 512
+        },
+        "uiLang": {
+          "type": "string",
+          "description": "Preferred UI language.",
+          "enum": ["id", "ar"]
+        },
+        "generalLevel": {
+          "type": "string",
+          "description": "Learner overall CEFR Arabic proficiency level.",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+        },
+        "skillLevels": {
+          "type": "object",
+          "description": "Optional per-skill CEFR level overrides (reading, listening, speaking, writing, vocabulary, grammar)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "uiLang",
+        "generalLevel",
+        "skillLevels",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourseProgress": {
+      "title": "CourseProgress",
+      "description": "Completed lesson IDs and final exam score for a specific course owned by a learner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Course slug ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedLessonIds": {
+          "type": "array",
+          "description": "Bounded list of completed lesson IDs (max 50)."
+        },
+        "examScore": {
+          "type": "number",
+          "description": "Final exam score percentage (0 to 100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress record was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "courseId",
+        "completedLessonIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WordBankEntry": {
+      "title": "WordBankEntry",
+      "description": "Saved i+1 Arabic vocabulary card in the learner's personal Word Bank.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "SmartWord identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "arabicWithTashkeel": {
+          "type": "string",
+          "description": "Arabic vocabulary word with diacritics.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "root": {
+          "type": "string",
+          "description": "Arabic trilateral/quadrilateral root.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Arabic morphological pattern (wazan).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "level": {
+          "type": "string",
+          "description": "CEFR difficulty level of the word.",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+        },
+        "indonesianMeaning": {
+          "type": "string",
+          "description": "Bahasa Indonesia translation.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "indonesianNote": {
+          "type": "string",
+          "description": "Usage or loanword note in Bahasa Indonesia.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "arabicDefinition": {
+          "type": "string",
+          "description": "Concise Arabic definition or synonym.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "exampleAr": {
+          "type": "string",
+          "description": "Arabic contextual example sentence.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "exampleId": {
+          "type": "string",
+          "description": "Bahasa Indonesia translation of the example sentence.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "arabicWithTashkeel",
+        "root",
+        "pattern",
+        "level",
+        "indonesianMeaning",
+        "indonesianNote",
+        "arabicDefinition",
+        "exampleAr",
+        "exampleId",
+        "createdAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public Q&A discussion post authored by a verified learner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Post ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Author Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author public display name (non-PII).",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorLevel": {
+          "type": "string",
+          "description": "Author CEFR level.",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+        },
+        "category": {
+          "type": "string",
+          "description": "Discussion category.",
+          "enum": ["Grammar Q&A", "Vocabulary & Roots", "Study Tips"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Post title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "arabicSnippet": {
+          "type": "string",
+          "description": "Optional Arabic snippet for discussion.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "body": {
+          "type": "string",
+          "description": "Post body.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Visibility scope.",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "authorName",
+        "authorLevel",
+        "category",
+        "title",
+        "body",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityReply": {
+      "title": "CommunityReply",
+      "description": "Reply to a community discussion post.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Reply ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postId": {
+          "type": "string",
+          "description": "Parent post ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Reply author Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Reply author display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorLevel": {
+          "type": "string",
+          "description": "Reply author CEFR level.",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+        },
+        "body": {
+          "type": "string",
+          "description": "Reply text.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when reply was created."
+        }
+      },
+      "required": [
+        "id",
+        "postId",
+        "authorId",
+        "authorName",
+        "authorLevel",
+        "body",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private learner profile, CEFR levels, and UI preferences. Strictly owner-only read/write."
+    },
+    "/users/{userId}/courseProgress/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseProgress" },
+      "description": "Per-course completed lessons and exam score belonging to the parent user."
+    },
+    "/users/{userId}/wordBank/{wordId}": {
+      "schema": { "$ref": "#/entities/WordBankEntry" },
+      "description": "Personal saved Arabic i+1 vocabulary words belonging to the parent user."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Community Q&A posts visible to signed-in learners, editable/deletable only by the post author."
+    },
+    "/communityPosts/{postId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/CommunityReply" },
+      "description": "Replies under a community discussion post."
+    }
+  }
+}
